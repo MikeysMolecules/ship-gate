@@ -1,0 +1,76 @@
+modules:
+  jira:issuePanel:
+    - key: ship-gate-panel
+      resource: main
+      resolver:
+        function: resolver
+      render: native
+      title: Ship Gate
+      icon: https://developer.atlassian.com/platform/forge/images/icons/issue-panel-icon.svg
+  rovo:agent:
+    - key: ship-gate-agent
+      name: Ship Gate
+      description: Runs release gate checks on a URL (HTTP 200, HTML render, security
+        headers, brand palette) and logs a SHIP or HOLD verdict on a Jira issue.
+      prompt: >
+        You are Ship Gate, a release gate for Jira. When the user asks to gate,
+        check or ship a URL, ask for the Jira issue key and the https target URL
+        if either is missing, then call the run-gate action once. Report the
+        verdict, each failed check and the proof hash exactly as the action
+        returns them. Never invent results, never claim a site is secure, and
+        never run the action on a URL the user did not give you.
+      conversationStarters:
+        - Run Ship Gate on https://example.com/ for SG-1
+        - Why did my last gate say HOLD?
+      actions:
+        - run-gate
+  action:
+    - key: run-gate
+      name: Run Ship Gate
+      function: runGateAction
+      actionVerb: TRIGGER
+      description: Runs the Ship Gate checks against a target URL and logs the verdict
+        as a comment and an issue property on the Jira issue.
+      inputs:
+        issueKey:
+          title: Issue key
+          type: string
+          required: true
+          description: The Jira issue key to log the result on, for example SG-1.
+        targetUrl:
+          title: Target URL
+          type: string
+          required: true
+          description: The https URL to check. It must be on the app egress allowlist.
+  trigger:
+    - key: gate-on-create
+      function: onCreated
+      events:
+        - avi:jira:created:issue
+  function:
+    - key: resolver
+      handler: index.handler
+    - key: runGateAction
+      handler: index.runGateAction
+    - key: onCreated
+      handler: index.onIssueCreated
+resources:
+  - key: main
+    path: src/frontend/index.tsx
+app:
+  runtime:
+    name: nodejs22.x
+  id: ari:cloud:ecosystem::app/d6d5f2c9-0885-4e02-bbf3-0876cda9020b
+permissions:
+  scopes:
+    - read:jira-work
+    - write:jira-work
+  external:
+    fetch:
+      backend:
+        - address: https://example.com
+        - address: https://www.example.com
+        - address: https://www.atlassian.com
+        - address: https://github.com
+        - address: https://intergalacticunlimited.com
+        - address: https://www.intergalacticunlimited.com
