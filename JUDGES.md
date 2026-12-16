@@ -12,6 +12,13 @@ Please read this first: the app has not been deployed or installed anywhere yet.
 | Demo site | TODO (needs Michael's deploy yes) |
 | Demo video | TODO (needs Michael's deploy yes) |
 
+## Set up the project
+
+1. Open the project's settings in Jira and find the Ship Gate settings page.
+2. Click "Load demo config". It fills the target https://example.com/, the private path /admin, an hourly cap of 20 and the rollback target v1.2.3, taken from the good fixture. TODO (needs Michael's deploy yes) for the real demo site.
+3. Tick "I own or may test this target", then click Save. Until this box is ticked and saved, Ship Gate refuses to probe and says so.
+4. To record a rollback target another way, ask the Rovo agent to record one, for example "Record v1.2.3 as the rollback target". The record-rollback-target action uses the project from context.
+
 ## Try it on the issue panel
 
 1. Open any Jira issue and find the Ship Gate panel.

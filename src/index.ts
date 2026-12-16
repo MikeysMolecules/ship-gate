@@ -2,8 +2,9 @@ import Resolver from "@forge/resolver";
 import api, { route } from "@forge/api";
 import { kvs } from "@forge/kvs";
 import { reportToAdf, summarize, ALLOWED_HOSTS, type FetchFn, type GateReport } from "./engine/gate";
-import { takeRunSlot, projectOf, configKey, type KvsLike, type CapError } from "./engine/gates/cap";
+import { takeRunSlot, projectOf, type KvsLike, type CapError } from "./engine/gates/cap";
 import { runEngine, type EngineReport } from "./engine/index";
+import { projectFromContext, readConfig, readRollback, isAttested, paletteOf, enabledGates, saveSettings, recordRollbackForProject, DEMO_CONFIG, DEMO_ROLLBACK_TARGET } from "./engine/settings";
 
 const ISSUE_KEY_RE = /^[A-Z][A-Z0-9_]{0,9}-\d{1,9}$/;
 const PROP = "ship-gate-last-run";
@@ -14,22 +15,22 @@ function stored(r: GateReport | EngineReport) {
   return { verdict: r.verdict, target: r.target, startedAt: r.startedAt, proofHash: r.proofHash, checks: r.checks, paletteFindings: ("paletteFindings" in r ? r.paletteFindings : r.gates.existing?.paletteFindings ?? []).slice(0, 10), ...( "warnings" in r ? { warnings: r.warnings.slice(0, 10), reasons: r.reasons.slice(0, 10) } : {}) };
 }
 
-// Reads config:<project>.privatePaths for Gate 3. A missing or unreadable config means no private paths.
-async function privatePathsOf(store: KvsLike, project: string | null): Promise<string[]> {
-  if (!project) return [];
-  try {
-    const cfg = (await store.get(configKey(project))) as any;
-    return Array.isArray(cfg?.privatePaths) ? cfg.privatePaths.filter((x: unknown) => typeof x === "string") : [];
-  } catch { return []; }
-}
 
 // Order: hourly cap first (a blocked run makes no outbound probe), then the existing gates, then Gate 3.
-export async function gateAndLog(issueKey: string, url: unknown, source: string, store: KvsLike = kvs as unknown as KvsLike, fetchFn: FetchFn = forgeFetch, now: Date = new Date(), trace?: string[]): Promise<{ report: EngineReport; logged: boolean } | CapError> {
+export type AttestError = { ok: false; error: { code: "NOT_ATTESTED" | "CONFIG_UNAVAILABLE"; message: string; project: string | null } };
+
+export async function gateAndLog(issueKey: string, url: unknown, source: string, store: KvsLike = kvs as unknown as KvsLike, fetchFn: FetchFn = forgeFetch, now: Date = new Date(), trace?: string[]): Promise<{ report: EngineReport; logged: boolean } | CapError | AttestError> {
   trace?.push("cap");
   const project = projectOf(issueKey);
   const slot = await takeRunSlot(store, project, now);
   if (!slot.ok) return slot;
-  const report = await runEngine(fetchFn, store, url, { project: project ?? "", privatePaths: await privatePathsOf(store, project), now, trace });
+  // Owner attestation from the settings page is required before any probe.
+  let cfg;
+  try { cfg = project ? await readConfig(store, project) : null; }
+  catch { return { ok: false, error: { code: "CONFIG_UNAVAILABLE", message: "Ship Gate could not read the project settings, so it did not run.", project } }; }
+  if (!isAttested(cfg)) return { ok: false, error: { code: "NOT_ATTESTED", message: "Ship Gate will not probe this target until a project admin ticks \"I own or may test this target\" on the Ship Gate project settings page. No checks were run.", project } };
+  trace?.push("attested");
+  const report = await runEngine(fetchFn, store, url, { project: project ?? "", privatePaths: cfg?.privatePaths ?? [], enabled: enabledGates(cfg), palette: paletteOf(cfg), now, trace });
   const c = await api.asApp().requestJira(route`/rest/api/3/issue/${issueKey}/comment`, { method: "POST", headers: JSON_HEADERS, body: JSON.stringify({ body: reportToAdf(asGateReport(report), source) }) });
   const p = await api.asApp().requestJira(route`/rest/api/3/issue/${issueKey}/properties/${PROP}`, { method: "PUT", headers: JSON_HEADERS, body: JSON.stringify(stored(report)) });
   if (!c.ok || !p.ok) console.warn("ship-gate log status", c.status, p.status);
@@ -58,7 +59,30 @@ resolver.define("lastRun", async (req: any) => {
   return r.ok ? ((await r.json()) as any).value : null;
 });
 resolver.define("allowedHosts", async () => ALLOWED_HOSTS);
+// Project settings page. The project comes from the Forge context only.
+resolver.define("getSettings", async (req: any) => {
+  const project = projectFromContext(req?.context);
+  if (!project) return { error: "No project in context." };
+  const store = kvs as unknown as KvsLike;
+  return { project, config: await readConfig(store, project), rollback: await readRollback(store, project), demo: { ...DEMO_CONFIG, rollbackTarget: DEMO_ROLLBACK_TARGET } };
+});
+resolver.define("saveSettings", async (req: any) => {
+  const project = projectFromContext(req?.context);
+  const userId = typeof req?.context?.accountId === "string" ? req.context.accountId : null;
+  return saveSettings(kvs as unknown as KvsLike, project, req?.payload ?? {}, userId);
+});
 export const handler = resolver.getDefinitions();
+
+// Rovo action: record the rollback target for the project in context before a deploy.
+export async function recordRollbackTargetAction(payload: any, context?: any) {
+  const project = projectFromContext(context) ?? projectFromContext(payload?.context);
+  if (!project) return { ok: false, error: { code: "NO_PROJECT_CONTEXT", message: "Ship Gate could not tell which project this is from the context, so nothing was recorded.", project: null } };
+  const target = payload?.rollbackTarget ?? payload?.target;
+  const by = typeof (context?.accountId ?? payload?.context?.accountId) === "string" ? (context?.accountId ?? payload?.context?.accountId) : undefined;
+  const r = await recordRollbackForProject(kvs as unknown as KvsLike, project, target, new Date(), by);
+  if (!r.ok) return r;
+  return { ok: true, project: r.project, rollbackTarget: r.record.target, recordedAt: r.record.recordedAt, message: "Recorded rollback target " + r.record.target + " for project " + r.project + " at " + r.record.recordedAt + "." };
+}
 
 // Rovo action. The user must be able to see the issue before the app writes to it.
 export async function runGateAction(payload: any) {

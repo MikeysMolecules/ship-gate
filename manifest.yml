@@ -7,6 +7,13 @@ modules:
       render: native
       title: Ship Gate
       icon: https://developer.atlassian.com/platform/forge/images/icons/issue-panel-icon.svg
+  jira:projectSettingsPage:
+    - key: ship-gate-settings
+      resource: settings
+      resolver:
+        function: resolver
+      render: native
+      title: Ship Gate
   rovo:agent:
     - key: ship-gate-agent
       name: Ship Gate
@@ -24,6 +31,7 @@ modules:
         - Why did my last gate say HOLD?
       actions:
         - run-gate
+        - record-rollback-target
   action:
     - key: run-gate
       name: Run Ship Gate
@@ -42,6 +50,20 @@ modules:
           type: string
           required: true
           description: The https URL to check. It must be on the app egress allowlist.
+    - key: record-rollback-target
+      name: Record rollback target
+      function: recordRollbackTargetAction
+      actionVerb: CREATE
+      description: Records the rollback target for the current Jira project before a
+        deploy, so the Ship Gate deploy check can confirm a rollback target was
+        recorded before the run.
+      inputs:
+        rollbackTarget:
+          title: Rollback target
+          type: string
+          required: true
+          description: The version, release or commit to roll back to, for example
+            v1.2.3.
   trigger:
     - key: gate-on-create
       function: onCreated
@@ -54,9 +76,13 @@ modules:
       handler: index.runGateAction
     - key: onCreated
       handler: index.onIssueCreated
+    - key: recordRollbackTargetAction
+      handler: index.recordRollbackTargetAction
 resources:
   - key: main
     path: src/frontend/index.tsx
+  - key: settings
+    path: src/frontend/settings.tsx
 app:
   runtime:
     name: nodejs22.x

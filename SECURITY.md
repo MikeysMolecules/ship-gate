@@ -13,8 +13,8 @@ This file describes how Ship Gate handles data, where it fails closed, and what 
 | Key | Written by | Contents |
 |---|---|---|
 | `cap:<project>:<UTC hour>` | `gates/cap.ts` | The number of runs the project has used in that hour |
-| `config:<project>` | nothing in this repo | Read for `hourlyRunCap` and `privatePaths` |
-| `rollback:<project>` | `recordRollbackTarget` in `gates/deploy.ts` | The rollback target and the time it was recorded |
+| `config:<project>` | The project settings page, through `saveSettings` | Target URLs, private paths, `hourlyRunCap`, gate toggles, token preset or custom tokens, freshness hours, and the owner attestation (user id and time) |
+| `rollback:<project>` | `recordRollbackTarget` in `gates/deploy.ts`, called by the record-rollback-target action and the settings page | The rollback target and the time it was recorded |
 
 Run results are also written to the Jira issue as a comment and as the issue property `ship-gate-last-run`.
 
@@ -27,13 +27,19 @@ Run results are also written to the Jira issue as a comment and as the issue pro
 * A run over the cap returns HOURLY_CAP_EXCEEDED, makes no outbound request and logs no verdict.
 * If the rollback record can't be read, or is missing, incomplete or not older than the run start, Gate 3 is HOLD.
 * A target that fails the guard is HOLD, with no request sent.
-* If `config:<project>` can't be read, Gate 3 runs with no private paths, so no private path is checked.
+* If `config:<project>` can't be read, the run is blocked with CONFIG_UNAVAILABLE and nothing is probed.
 
 ## Authorization
 
 The Rovo action takes an issue key from its input. Before any run or write, it reads that issue with `api.asUser()`. If that read fails, it answers "I cannot see issue ... as you, so I will not gate it." So the input alone does not grant access. The writes to the comment and the property are then made as the app.
 
 The panel takes the issue key from the Forge context, not from the payload. The create trigger takes it from the event.
+
+The record-rollback-target action takes the project from the Forge context only. A project key in the action inputs is ignored, and its only input is the rollback target.
+
+**Owner attestation.** A project admin must tick "I own or may test this target" on the project settings page before Ship Gate probes anything. The tick is stored in `config:<project>` with the admin's user id from context and the time. After the hourly cap check and before any probe, `gateAndLog` reads the config. If it is not attested, the run returns NOT_ATTESTED, sends no request and logs no verdict. This applies to the panel, the Rovo run-gate action and the create trigger. If the saved target list changes, the attestation is cleared and must be ticked again.
+
+The settings page checks every target URL with the same guard rules when it saves, so an http, IP, private or off allowlist target is rejected at save time.
 
 ## Known limits
 
@@ -44,12 +50,13 @@ These are open. None has been fixed.
 3. **Entry points not run.** The panel, the Rovo action and the trigger were tested by reading `src/index.ts`, not by running them. `src/index.ts` imports Forge packages without file extensions, which Node's test runner can't load, and `@forge/resolver` does not construct outside Forge.
 4. **Forge bundler.** Files under `src/engine` import each other with `.ts` endings, and the engine was split into new files. Whether Forge's bundler accepts that was not checked.
 5. **No real services yet.** There has been no `forge lint`, no real Jira site, no real KVS and no real target site.
-6. **Rollback target recording.** `recordRollbackTarget` exists in the engine and is tested, but no panel, action or trigger calls it. Nothing in the app writes `rollback:<project>` yet, so Gate 3 holds until a record is added some other way.
-7. **Alternate host check.** The scope doc lists "alternate host not serving" under the deploy check. It is not built.
-8. **Rollback hook.** The rollback request and its hook are not built.
-9. **Cache header rule.** No cache header check was built, because the spec names none.
-10. **Old hourly counters.** Counters from past hours stay in KVS. Nothing deletes them.
+6. **Alternate host check.** The scope doc lists "alternate host not serving" under the deploy check. It is not built.
+7. **Rollback hook.** The rollback request and its hook are not built.
+8. **Cache header rule.** No cache header check was built, because the spec names none.
+9. **Old hourly counters.** Counters from past hours stay in KVS. Nothing deletes them.
+10. **Settings page and new action not run.** The project settings page, its resolver functions and the record-rollback-target action were tested through the pure logic in `src/engine/settings.ts` and by reading `src/index.ts`. They have not run in Forge, and the Forge context fields that carry the project key were not checked against a real site.
+11. **Freshness hours stored only.** The settings page saves freshness hours, but no gate uses them yet.
 
 ## Contact
 
-Questions can go to the Devpost project page (TODO) or to https://intergalacticunlimited.com/contact.
+Contact: TODO (contact address pending Michael).
