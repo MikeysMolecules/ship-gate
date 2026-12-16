@@ -21,7 +21,16 @@ const App = () => {
     setBusy(true); setErr("");
     try {
       const r = await invoke<{ report?: Run; error?: string; logged?: boolean }>("runGate", { url });
-      if (r?.error) setErr(r.error); else if (r?.report) setRun(r.report);
+      if (r?.error) setErr(r.error);
+      else if (r?.report) {
+        // Drop the previous run first so its result lines unmount before the new run renders.
+        // Forge's UI Kit reconciler can otherwise leave a line from the previous run on screen
+        // (for example a refused SG-URL-001 line above the next run's results).
+        const next = r.report;
+        setRun(null);
+        await new Promise((done) => setTimeout(done, 0));
+        setRun(next);
+      }
       if (r && r.logged === false) setErr("Checks ran but logging to the issue failed.");
     } catch { setErr("Gate run failed. Try again."); }
     setBusy(false);
@@ -33,10 +42,10 @@ const App = () => {
       <Button appearance="primary" onClick={go} isDisabled={busy}>{busy ? "Running checks" : "Run Ship Gate"}</Button>
       {err ? <SectionMessage appearance="error"><Text>{err}</Text></SectionMessage> : null}
       {run ? (
-        <Stack space="space.050">
+        <Stack space="space.050" key={run.startedAt + ":" + run.proofHash}>
           <Inline space="space.100"><Strong>Verdict</Strong><Lozenge appearance={run.verdict === "SHIP" ? "success" : "removed"}>{run.verdict}</Lozenge></Inline>
           <Text>{run.target} at {run.startedAt}</Text>
-          {run.checks.map((c) => (<Text key={c.id}>{(c.pass ? "PASS " : "FAIL ") + c.id + " " + c.name + ": " + c.evidence}</Text>))}
+          {run.checks.map((c, i) => (<Text key={run.proofHash + ":" + i}>{(c.pass ? "PASS " : "FAIL ") + c.id + " " + c.name + ": " + c.evidence}</Text>))}
           {run.paletteFindings.map((f, i) => (<Text key={"p" + i}>{f}</Text>))}
           <Text>Proof {run.proofHash}</Text>
         </Stack>
