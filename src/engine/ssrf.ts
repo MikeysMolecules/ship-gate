@@ -1,5 +1,5 @@
 // Outbound safety: target guard and safe GET with redirect re-check. Moved unchanged from gate.ts.
-import type { FetchFn } from "./types.ts";
+import type { FetchFn } from "./types";
 
 // Must match permissions.external.fetch.backend in manifest.yml.
 export const ALLOWED_HOSTS = [

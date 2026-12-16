@@ -1,6 +1,6 @@
 // Gate 1, response security headers. Moved unchanged from gate.ts.
-import type { CheckResult } from "../types.ts";
-import { clip } from "../ssrf.ts";
+import type { CheckResult } from "../types";
+import { clip } from "../ssrf";
 
 export function headerChecks(h: { get(n: string): string | null }): CheckResult[] {
   const csp = h.get("content-security-policy") || "";

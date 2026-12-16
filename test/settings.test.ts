@@ -159,8 +159,8 @@ test("demo config saved without attestation is not attested", async () => {
 test("manifest adds only the settings page, the new action, its function and resource; permissions unchanged", () => {
   const m = readFileSync(new URL("../manifest.yml", import.meta.url), "utf8");
   assert.match(m, /jira:projectSettingsPage:\n    - key: ship-gate-settings/);
-  assert.match(m, /- key: record-rollback-target\n      name: Record rollback target\n      function: recordRollbackTargetAction\n      actionVerb: CREATE/);
-  assert.match(m, /- key: recordRollbackTargetAction\n      handler: index.recordRollbackTargetAction/);
+  assert.match(m, /- key: record-rollback-target\n      name: Record rollback target\n      function: recordRollbackTarget\n      actionVerb: CREATE/);
+  assert.match(m, /- key: recordRollbackTarget\n      handler: index.recordRollbackTargetAction/);
   assert.match(m, /- key: settings\n    path: src\/frontend\/settings.tsx/);
   const perms = m.slice(m.indexOf("permissions:"));
   assert.equal(perms, "permissions:\n  scopes:\n    - read:jira-work\n    - write:jira-work\n    - storage:app\n  external:\n    fetch:\n      backend:\n        - address: https://example.com\n        - address: https://www.example.com\n        - address: https://www.atlassian.com\n        - address: https://github.com\n        - address: https://intergalacticunlimited.com\n        - address: https://www.intergalacticunlimited.com\n");

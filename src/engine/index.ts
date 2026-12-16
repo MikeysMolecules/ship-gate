@@ -1,10 +1,10 @@
 // Engine entry: runs the enabled gates and combines their verdicts. Pure logic, no Forge imports.
 // Order: the existing gates (HTTP, HTML, security headers, palette) via runGate, then Gate 3 deploy check.
 import { createHash } from "node:crypto";
-import { runGate, canonicalJson } from "./gate.ts";
-import { runDeployCheck, type DeployReport } from "./gates/deploy.ts";
-import type { KvsLike } from "./gates/cap.ts";
-import type { CheckResult, FetchFn, GateReport, PaletteConfig } from "./types.ts";
+import { runGate, canonicalJson } from "./gate";
+import { runDeployCheck, type DeployReport } from "./gates/deploy";
+import type { KvsLike } from "./gates/cap";
+import type { CheckResult, FetchFn, GateReport, PaletteConfig } from "./types";
 
 export type GateName = "existing" | "deploy";
 export const ALL_GATES: GateName[] = ["existing", "deploy"];

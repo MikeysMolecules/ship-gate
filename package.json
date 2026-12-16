@@ -4,7 +4,7 @@
   "private": true,
   "license": "MIT",
   "scripts": {
-    "test": "node --test \"test/**/*.test.ts\"",
+    "test": "node --import ./test/resolve-ts-hook.mjs --test \"test/**/*.test.ts\"",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {

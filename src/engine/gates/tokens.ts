@@ -1,6 +1,6 @@
 // Gate 2, brand palette / design tokens. Moved unchanged from gate.ts.
-import type { Finding, PaletteConfig } from "../types.ts";
-import { MAX_SHEETS } from "../ssrf.ts";
+import type { Finding, PaletteConfig } from "../types";
+import { MAX_SHEETS } from "../ssrf";
 
 export const DEMO_PALETTE: PaletteConfig = {
   tokens: ["#0b1630", "#070d1c", "#f08c2e", "#ffb15a", "#d4741c", "#f5f7fb", "#c9d3e2", "#93a1b8", "#0d7e6c"],

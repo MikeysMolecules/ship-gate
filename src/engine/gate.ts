@@ -1,15 +1,15 @@
 // Ship Gate engine: pure logic, no Forge imports. Fetch is injected so tests can fake it.
 // Step 3 split: guards live in ssrf.ts, headers in gates/probes.ts, palette in gates/tokens.ts. This file keeps runGate and the Jira output, and re-exports the moved names.
 import { createHash } from "node:crypto";
-import type { CheckResult, Finding, GateReport, FetchFn, PaletteConfig } from "./types.ts";
-import { ALLOWED_HOSTS, validateTarget, safeGet, clip, GateError } from "./ssrf.ts";
-import { headerChecks } from "./gates/probes.ts";
-import { DEMO_PALETTE, scanCss, cssFromHtml, stylesheetLinks } from "./gates/tokens.ts";
+import type { CheckResult, Finding, GateReport, FetchFn, PaletteConfig } from "./types";
+import { ALLOWED_HOSTS, validateTarget, safeGet, clip, GateError } from "./ssrf";
+import { headerChecks } from "./gates/probes";
+import { DEMO_PALETTE, scanCss, cssFromHtml, stylesheetLinks } from "./gates/tokens";
 
-export type { Severity, CheckResult, Finding, GateReport, MiniResponse, FetchFn, PaletteConfig } from "./types.ts";
-export { ALLOWED_HOSTS, validateTarget, safeGet, GateError } from "./ssrf.ts";
-export { headerChecks } from "./gates/probes.ts";
-export { DEMO_PALETTE, parseHex, parseFunc, parseColor, stripComments, scanCss, cssFromHtml, stylesheetLinks } from "./gates/tokens.ts";
+export type { Severity, CheckResult, Finding, GateReport, MiniResponse, FetchFn, PaletteConfig } from "./types";
+export { ALLOWED_HOSTS, validateTarget, safeGet, GateError } from "./ssrf";
+export { headerChecks } from "./gates/probes";
+export { DEMO_PALETTE, parseHex, parseFunc, parseColor, stripComments, scanCss, cssFromHtml, stylesheetLinks } from "./gates/tokens";
 
 // ---------- the gate ----------
 export function canonicalJson(v: unknown): string {

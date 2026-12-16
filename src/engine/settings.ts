@@ -1,11 +1,11 @@
 // Project settings and rollback recording, pure logic with the KVS store injected. No Forge imports.
-import { validateTarget, ALLOWED_HOSTS } from "./ssrf.ts";
-import { configKey, takeRunSlot, DEFAULT_HOURLY_CAP } from "./gates/cap.ts";
-import type { KvsLike } from "./gates/cap.ts";
-import { recordRollbackTarget, rollbackKey, type RollbackRecord } from "./gates/deploy.ts";
-import { DEMO_PALETTE } from "./gates/tokens.ts";
-import type { PaletteConfig } from "./types.ts";
-import type { GateName } from "./index.ts";
+import { validateTarget, ALLOWED_HOSTS } from "./ssrf";
+import { configKey, takeRunSlot, DEFAULT_HOURLY_CAP } from "./gates/cap";
+import type { KvsLike } from "./gates/cap";
+import { recordRollbackTarget, rollbackKey, type RollbackRecord } from "./gates/deploy";
+import { DEMO_PALETTE } from "./gates/tokens";
+import type { PaletteConfig } from "./types";
+import type { GateName } from "./index";
 
 export const PROJECT_RE = /^[A-Z][A-Z0-9_]{0,9}$/;
 const MAX_TARGETS = 5, MAX_PRIVATE_PATHS = 8, MAX_FRESHNESS = 168;

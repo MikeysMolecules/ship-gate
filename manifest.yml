@@ -52,7 +52,7 @@ modules:
           description: The https URL to check. It must be on the app egress allowlist.
     - key: record-rollback-target
       name: Record rollback target
-      function: recordRollbackTargetAction
+      function: recordRollbackTarget
       actionVerb: CREATE
       description: Records the rollback target for the current Jira project before a
         deploy, so the Ship Gate deploy check can confirm a rollback target was
@@ -76,7 +76,7 @@ modules:
       handler: index.runGateAction
     - key: onCreated
       handler: index.onIssueCreated
-    - key: recordRollbackTargetAction
+    - key: recordRollbackTarget
       handler: index.recordRollbackTargetAction
 resources:
   - key: main

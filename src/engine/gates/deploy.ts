@@ -1,11 +1,11 @@
 // Gate 3, deploy check. Builds on gate.ts (validateTarget, safeGet, headerChecks); nothing there is changed.
 // Every probe is a read-only GET through safeGet, so the existing SSRF guard checks each URL and each redirect hop.
 import { createHash, randomBytes } from "node:crypto";
-import { validateTarget, safeGet, ALLOWED_HOSTS, GateError } from "../ssrf.ts";
-import { headerChecks } from "./probes.ts";
-import { canonicalJson } from "../gate.ts";
-import type { FetchFn, CheckResult } from "../types.ts";
-import type { KvsLike } from "./cap.ts";
+import { validateTarget, safeGet, ALLOWED_HOSTS, GateError } from "../ssrf";
+import { headerChecks } from "./probes";
+import { canonicalJson } from "../gate";
+import type { FetchFn, CheckResult } from "../types";
+import type { KvsLike } from "./cap";
 
 export interface RollbackRecord { target: string; recordedAt: string; by?: string; }
 export interface DeployReport {
