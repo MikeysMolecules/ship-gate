@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { runDeployCheck, recordRollbackTarget, rollbackKey } from "../src/engine/deploy.ts";
-import type { KvsLike } from "../src/engine/cap.ts";
+import { runDeployCheck, recordRollbackTarget, rollbackKey } from "../src/engine/gates/deploy.ts";
+import type { KvsLike } from "../src/engine/gates/cap.ts";
 import type { FetchFn } from "../src/engine/gate.ts";
 
 function mockKvs(seed: Record<string, unknown> = {}) {
@@ -113,13 +113,23 @@ test("home page not 200 holds", async () => {
   assert.ok(failed(r).includes("SG-DEP-002"));
 });
 
-test("missing security header on the deploy holds, with a reason", async () => {
+test("missing low severity header on the deploy warns but ships (PM rule, step 3)", async () => {
   const { "referrer-policy": _r, ...noRef } = SEC;
   const { f } = site({ homeHeaders: noRef, priv: { "/admin": 401, "/account": 403 } });
   const r = await runDeployCheck(f, withRollback(), "SG", "https://example.com/", cfg);
-  assert.equal(r.verdict, "HOLD");
+  assert.equal(r.verdict, "SHIP");
   assert.deepEqual(failed(r), ["SG-HDR-005"]);
-  assert.equal(r.reasons.length, 1);
+  assert.equal(r.reasons.length, 0);
+  assert.equal(r.warnings.length, 1);
+  assert.match(r.warnings[0], /^WARN SG-HDR-005/);
+});
+
+test("missing medium severity header on the deploy still holds", async () => {
+  const { "strict-transport-security": _h, ...noHsts } = SEC;
+  const { f } = site({ homeHeaders: noHsts, priv: { "/admin": 401, "/account": 403 } });
+  const r = await runDeployCheck(f, withRollback(), "SG", "https://example.com/", cfg);
+  assert.equal(r.verdict, "HOLD");
+  assert.deepEqual(failed(r), ["SG-HDR-001"]);
 });
 
 test("target off the allowlist holds and makes no requests", async () => {

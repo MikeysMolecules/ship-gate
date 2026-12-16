@@ -1,13 +1,16 @@
 // Gate 3, deploy check. Builds on gate.ts (validateTarget, safeGet, headerChecks); nothing there is changed.
 // Every probe is a read-only GET through safeGet, so the existing SSRF guard checks each URL and each redirect hop.
 import { createHash, randomBytes } from "node:crypto";
-import { validateTarget, safeGet, headerChecks, canonicalJson, ALLOWED_HOSTS, GateError, type FetchFn, type CheckResult } from "./gate.ts";
+import { validateTarget, safeGet, ALLOWED_HOSTS, GateError } from "../ssrf.ts";
+import { headerChecks } from "./probes.ts";
+import { canonicalJson } from "../gate.ts";
+import type { FetchFn, CheckResult } from "../types.ts";
 import type { KvsLike } from "./cap.ts";
 
 export interface RollbackRecord { target: string; recordedAt: string; by?: string; }
 export interface DeployReport {
   gate: "gate3-deploy"; project: string; target: string; startedAt: string; verdict: "SHIP" | "HOLD";
-  checks: CheckResult[]; reasons: string[]; requests: number; proofHash: string;
+  checks: CheckResult[]; reasons: string[]; warnings: string[]; requests: number; proofHash: string;
 }
 export interface DeployConfig { privatePaths?: string[]; allowed?: string[]; now?: Date; randomPath?: string; }
 
@@ -50,9 +53,10 @@ export async function runDeployCheck(fetchFn: FetchFn, store: KvsLike, project: 
   const budget = { used: 0 };
   const target = typeof rawUrl === "string" ? clip(rawUrl.trim(), 300) : "";
   const finish = (): DeployReport => {
-    const verdict: "SHIP" | "HOLD" = checks.length > 0 && checks.every((c) => c.pass) ? "SHIP" : "HOLD";
-    const reasons = checks.filter((c) => !c.pass).map((c) => c.id + " " + c.name + ": " + c.evidence);
-    const core = { gate: "gate3-deploy" as const, project: p, target, startedAt, verdict, checks, reasons, requests: budget.used };
+    const verdict: "SHIP" | "HOLD" = checks.length > 0 && !checks.some((c) => !c.pass && c.severity !== "low") ? "SHIP" : "HOLD"; // low severity failures are warnings
+    const reasons = checks.filter((c) => !c.pass && c.severity !== "low").map((c) => c.id + " " + c.name + ": " + c.evidence);
+    const warnings = checks.filter((c) => !c.pass && c.severity === "low").map((c) => "WARN " + c.id + " " + c.name + ": " + c.evidence);
+    const core = { gate: "gate3-deploy" as const, project: p, target, startedAt, verdict, checks, reasons, warnings, requests: budget.used };
     return { ...core, proofHash: createHash("sha256").update(canonicalJson(core)).digest("hex").slice(0, 16) };
   };
 

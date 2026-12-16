@@ -1,0 +1,8 @@
+{
+  "project": "SG",
+  "target": "https://example.com/",
+  "privatePaths": [
+    "/admin"
+  ],
+  "rollback": null
+}

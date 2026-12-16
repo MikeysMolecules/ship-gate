@@ -1,0 +1,11 @@
+{
+  "project": "SG",
+  "target": "https://example.com/",
+  "privatePaths": [
+    "/admin"
+  ],
+  "rollback": {
+    "target": "v1.2.3",
+    "recordedAt": "2026-12-16T13:00:00.000Z"
+  }
+}

@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { takeRunSlot, projectOf, hourBucket, capKey, DEFAULT_HOURLY_CAP, type KvsLike } from "../src/engine/cap.ts";
+import { takeRunSlot, projectOf, hourBucket, capKey, DEFAULT_HOURLY_CAP, type KvsLike } from "../src/engine/gates/cap.ts";
 import { runGate, type FetchFn } from "../src/engine/gate.ts";
 
 // In-memory KVS mock. Supports keyPolicy FAIL_IF_EXISTS like @forge/kvs.
