@@ -1,3 +1,4 @@
 # Changelog
 
 - 2026-12-16 Step 1: per project hourly run cap (default 20, override with config:<project>.hourlyRunCap) in Forge KVS, key cap:<project>:<UTC hour>. Over the cap, a run returns a clear error, makes no outbound probes and logs no verdict. Added storage:app scope. npm test script changed to a glob because `node --test test/` fails on Node 24.
+- 2026-12-16 Step 2: Gate 3 deploy check in src/engine/deploy.ts. rollback:<project> must exist and be older than the run start, or HOLD; recordRollbackTarget writes it. Smoke probes through the existing safeGet guard: home 200, random path 404 (soft 404 holds), each configured private path 401 or 403. Existing headerChecks feed the verdict. SHIP only if every check passes, else HOLD with a reason per check. tsconfig allows .ts import extensions.
