@@ -10,12 +10,12 @@ Please read this first: the app has not been deployed or installed anywhere yet.
 |---|---|
 | Install link | [Install Ship Gate on Jira](https://developer.atlassian.com/console/install/d6d5f2c9-0885-4e02-bbf3-0876cda9020b?signature=AYABeO6vEo8v5%2Bpy1jAGHS0gmlIAAAADAAdhd3Mta21zAEthcm46YXdzOmttczp1cy13ZXN0LTI6NzA5NTg3ODM1MjQzOmtleS83MDVlZDY3MC1mNTdjLTQxYjUtOWY5Yi1lM2YyZGNjMTQ2ZTcAuAECAQB4CxqLTo9l4lqXuFjNim1xJM%2Bp%2F3TVP9xHS2BrU5DRRucBlTijy%2F3EwsWVvsLwzrNB%2FgAAAH4wfAYJKoZIhvcNAQcGoG8wbQIBADBoBgkqhkiG9w0BBwEwHgYJYIZIAWUDBAEuMBEEDLNYRnQAbD%2B%2Fx%2B2dMgIBEIA7rjzYxLRwcmCJE6eFL3qOlHuNSqeLeC9viHhV8SBnfeZzc3c7yAdY4Lcce6N5VIQaVOAZtYNTdVojkDcAB2F3cy1rbXMAS2Fybjphd3M6a21zOmV1LXdlc3QtMTo3MDk1ODc4MzUyNDM6a2V5LzQ2MzBjZTZiLTAwYzMtNGRlMi04NzdiLTYyN2UyMDYwZTVjYwC4AQICAHi9bVMAkme4qVQX1fQHo6ePw3H40A7cGfz7yrmSfBWMXgH4hIOGsKIeHTp72TmTiJhzAAAAfjB8BgkqhkiG9w0BBwagbzBtAgEAMGgGCSqGSIb3DQEHATAeBglghkgBZQMEAS4wEQQMseqT96KXPI7vAPq7AgEQgDt2pVJFTtwbwW%2FnyRLnlKnWERaTiYJLhDvYoqDEn16Y6AGQwiEzRJbIKUngTuCIDlgr8vljDljGm3ao%2BQAHYXdzLWttcwBLYXJuOmF3czprbXM6dXMtZWFzdC0xOjcwOTU4NzgzNTI0MzprZXkvNmMxMjBiYTAtNGNkNS00OTg1LWI4MmUtNDBhMDQ5NTJjYzU3ALgBAgIAeDYASx0XCjkny4iLV6vz%2BKtEGSGT6kdt0QRpkn6D%2FlVEAc8G0CFmN%2FFvsXvdJeLigZkAAAB%2BMHwGCSqGSIb3DQEHBqBvMG0CAQAwaAYJKoZIhvcNAQcBMB4GCWCGSAFlAwQBLjARBAztFolamSoQEu3gWb4CARCAO3X3JSMnaMNMmfCsLy%2F4T0xlhsAYkkUa1KixJvKHXfontJsEWZSBJWMF26m0Q%2BZl9VqXpv2KXat4BOE6AgAAAAAMAAAQAAAAAAAAAAAAAAAAAHGiX80eCh4SMoNpn7xM9Rz%2F%2F%2F%2F%2FAAAAAQAAAAAAAAAAAAAAAQAAADI5cv2VmAelTgwFS7pbEFRUtP%2BAGGsmDmmdOHOeT5ym355ZtR6tmhBlnJpzqgyFxjaQIHA4tdPlW9XJqkuC9qorUZA%3D&product=jira) |
 | Demo site | https://shipgate-isu.atlassian.net |
-| Demo video | TODO (needs Michael's deploy yes) |
+| Demo video | Coming before the Dec 22 deadline |
 
 ## Set up the project
 
 1. Open the project's settings in Jira and find the Ship Gate settings page.
-2. Click "Load demo config". It fills the target https://example.com/, the private path /admin, an hourly cap of 20 and the rollback target v1.2.3, taken from the good fixture. TODO (needs Michael's deploy yes) for the real demo site.
+2. Click "Load demo config". It fills the target https://example.com/, the private path /admin, an hourly cap of 20 and the rollback target v1.2.3, taken from the good fixture.
 3. Tick "I own or may test this target", then click Save. Until this box is ticked and saved, Ship Gate refuses to probe and says so.
 4. To record a rollback target another way, ask the Rovo agent to record one, for example "Record v1.2.3 as the rollback target". The record-rollback-target action uses the project from context.
 

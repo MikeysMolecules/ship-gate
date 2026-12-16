@@ -26,7 +26,7 @@ export interface ProjectConfig {
 }
 
 // Demo config uses the good fixture's values. The target is the fixture host https://example.com/.
-// TODO: replace with the real demo site once Michael approves a deploy.
+// Demo defaults; point these at your own site when you install.
 export const DEMO_CONFIG: ProjectConfig = {
   targets: ["https://example.com/"],
   privatePaths: ["/admin"],
