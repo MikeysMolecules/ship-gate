@@ -55,7 +55,7 @@ npm test
 npm run typecheck
 ```
 
-The tests use Node's built in test runner and need no network. At this commit, `npm test` runs 44 tests.
+The tests use Node's built in test runner and need no network. At this commit, `npm test` runs 54 tests.
 
 ## Demo fixtures
 
