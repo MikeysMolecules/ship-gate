@@ -4,6 +4,7 @@ import { kvs } from "@forge/kvs";
 import { reportToAdf, summarize, ALLOWED_HOSTS, type FetchFn, type GateReport } from "./engine/gate";
 import { takeRunSlot, projectOf, type KvsLike, type CapError } from "./engine/gates/cap";
 import { runEngine, type EngineReport } from "./engine/index";
+import { commentChecks } from "./engine/report";
 import { projectFromContext, readConfig, readRollback, isAttested, paletteOf, enabledGates, saveSettings, recordRollbackForProject, DEMO_CONFIG, DEMO_ROLLBACK_TARGET } from "./engine/settings";
 
 const ISSUE_KEY_RE = /^[A-Z][A-Z0-9_]{0,9}-\d{1,9}$/;
@@ -37,10 +38,10 @@ export async function gateAndLog(issueKey: string, url: unknown, source: string,
   return { report, logged: c.ok && p.ok };
 }
 
-// The Jira comment lists every check from both gates, plus Gate 3 warnings.
-function asGateReport(r: EngineReport): GateReport {
-  const checks = [...r.checks];
-  for (const w of r.warnings) checks.push({ id: "SG-WARN", name: "Warning", pass: true, severity: "low", evidence: w });
+// The Jira comment lists every check from both gates. Low severity failures already appear as their own FAIL line,
+// so warnings are not repeated as a "PASS SG-WARN ... WARN ..." wrapper.
+export function asGateReport(r: EngineReport): GateReport {
+  const checks = commentChecks(r);
   return { target: r.target, startedAt: r.startedAt, verdict: r.verdict, checks, paletteFindings: r.gates.existing?.paletteFindings ?? [], requests: r.requests, proofHash: r.proofHash };
 }
 

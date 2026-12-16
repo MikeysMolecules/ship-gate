@@ -4,6 +4,7 @@ import { createHash } from "node:crypto";
 import { runGate, canonicalJson } from "./gate";
 import { runDeployCheck, type DeployReport } from "./gates/deploy";
 import type { KvsLike } from "./gates/cap";
+import { mergeChecks, isRefused } from "./report";
 import type { CheckResult, FetchFn, GateReport, PaletteConfig } from "./types";
 
 export type GateName = "existing" | "deploy";
@@ -41,12 +42,16 @@ export async function runEngine(fetchFn: FetchFn, store: KvsLike, rawUrl: unknow
     trace?.push("gates:deploy");
     gates.deploy = await runDeployCheck(fetchFn, store, opts.project, rawUrl, { privatePaths: opts.privatePaths, allowed: opts.allowed, now, randomPath: opts.randomPath });
   }
-  const checks: CheckResult[] = [...(gates.existing?.checks ?? []), ...(gates.deploy?.checks ?? [])];
+  // One line per check id across both gates; a refused target shows only the refusal (plus the rollback line).
+  const checks: CheckResult[] = mergeChecks(gates);
+  const refused = checks.some(isRefused);
   const verdict: "SHIP" | "HOLD" = checks.length > 0 && (gates.existing?.verdict ?? "SHIP") === "SHIP" && (gates.deploy?.verdict ?? "SHIP") === "SHIP" ? "SHIP" : "HOLD";
-  const reasons = [
-    ...(gates.existing?.checks ?? []).filter((c) => !c.pass && c.severity !== "low").map((c) => label("existing", c)),
-    ...(gates.deploy?.reasons ?? []).map((r) => "deploy " + r),
-  ];
+  const reasons = refused
+    ? checks.filter((c) => !c.pass && c.severity !== "low").map((c) => label(c.id === "SG-DEP-001" ? "deploy" : "existing", c))
+    : [
+      ...(gates.existing?.checks ?? []).filter((c) => !c.pass && c.severity !== "low").map((c) => label("existing", c)),
+      ...(gates.deploy?.reasons ?? []).map((r) => "deploy " + r),
+    ];
   const warnings = checks.filter((c) => !c.pass && c.severity === "low").map((c) => "WARN " + c.id + " " + c.name + ": " + c.evidence);
   const requests = (gates.existing?.requests ?? 0) + (gates.deploy?.requests ?? 0);
   const target = gates.existing?.target ?? gates.deploy?.target ?? "";

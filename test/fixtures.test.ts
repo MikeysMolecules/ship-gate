@@ -92,7 +92,7 @@ test("fixture bad-no-rollback: no rollback target holds", async () => {
 test("fixture warn-referrer: missing low severity header is a warning and ships", async () => {
   const { r } = await runFixture("warn-referrer");
   assert.equal(r.verdict, "SHIP", JSON.stringify(r.reasons));
-  assert.equal(r.warnings.length, 2); // one from the existing header checks, one from Gate 3
+  assert.equal(r.warnings.length, 1); // SG-HDR-005 once, even though both gates check it
   assert.match(r.warnings[0], /SG-HDR-005/);
 });
 
