@@ -2,7 +2,7 @@
 
 A short path through Ship Gate, meant to take about 5 minutes.
 
-Please read this first: the app has not been deployed or installed anywhere yet. The steps below describe what the code does. Until a deploy happens, the fixtures and the tests are the parts you can run today.
+The app is deployed to Forge production. Install it on your own Jira site with the install link below, or run the fixtures and tests locally.
 
 ## Before you start
 

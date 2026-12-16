@@ -1,6 +1,6 @@
 # SECURITY.md
 
-This file describes how Ship Gate handles data, where it fails closed, and what is still open. The app has not been deployed, installed, linted or run in Forge. The statements here come from reading the code and from local tests with mocked storage and a fake fetch.
+This file describes how Ship Gate handles data, where it fails closed, and what is still open. The app is linted and deployed to Forge production. Most statements here come from reading the code and from local tests with mocked storage and a fake fetch.
 
 ## Data handling
 
