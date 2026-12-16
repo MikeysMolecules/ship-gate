@@ -9,7 +9,7 @@ Please read this first: the app has not been deployed or installed anywhere yet.
 | Item | Link |
 |---|---|
 | Install link | TODO (needs Michael's deploy yes) |
-| Demo site | TODO (needs Michael's deploy yes) |
+| Demo site | https://shipgate-isu.atlassian.net |
 | Demo video | TODO (needs Michael's deploy yes) |
 
 ## Set up the project

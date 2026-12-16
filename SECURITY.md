@@ -59,4 +59,4 @@ These are open. None has been fixed.
 
 ## Contact
 
-Contact: TODO (contact address pending Michael).
+Contact: https://intergalacticunlimited.com/contact
