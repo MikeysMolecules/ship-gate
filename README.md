@@ -2,7 +2,7 @@
 
 Ship Gate is a Forge app for Jira. It checks a live https target before a release, gives a SHIP or HOLD verdict, and logs that verdict on the ticket as a comment and as an issue property named `ship-gate-last-run`.
 
-The app has not been deployed, installed or run in Forge yet. Everything below describes the code and the local tests at this commit.
+The app is deployed to Forge production. Judges can install it from the link in JUDGES.md.
 
 ## What it checks
 
