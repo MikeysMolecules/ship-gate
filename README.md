@@ -27,6 +27,8 @@ A failed high or medium check means HOLD. A failed low check, such as a missing 
 2. The Ship Gate Rovo agent and its run-gate action. Before it runs, the app reads the issue as the user, and it stops if the user can't see the issue.
 3. Creating an issue whose summary starts with `gate: https://...`.
 
+The project settings page (target, private paths, rollback target, owner attestation, Load demo config) has to be saved and attested before Ship Gate will run.
+
 Outbound requests go only to the hosts listed in manifest.yml: example.com, www.example.com, www.atlassian.com, github.com, intergalacticunlimited.com and www.intergalacticunlimited.com.
 
 ## Repo layout
