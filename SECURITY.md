@@ -43,18 +43,18 @@ The settings page checks every target URL with the same guard rules when it save
 
 ## Known limits
 
-These are open. None has been fixed.
+The app runs in Forge production, version 2.2.0, installed on shipgate-isu.atlassian.net. Most items below are still open.
 
 1. **KVS mock shape.** The tests mock KVS. The mock assumes a missing key comes back as undefined, and that a `FAIL_IF_EXISTS` conflict throws an error whose code or message contains CONFLICT or "already exists". Real KVS behavior was not checked. If a real conflict error looks different, the first run of an hour fails closed and is blocked.
 2. **Counter race.** The first run of each hour creates the counter with `FAIL_IF_EXISTS`. Later runs in that hour read the count and then write it back plus one. Two runs at the same moment can both count as one, so a project could get more runs than its cap.
-3. **Entry points not run.** The panel, the Rovo action and the trigger were tested by reading `src/index.ts`, not by running them. `src/index.ts` imports Forge packages without file extensions, which Node's test runner can't load, and `@forge/resolver` does not construct outside Forge.
-4. **Forge bundler.** Files under `src/engine` import each other with `.ts` endings, and the engine was split into new files. Whether Forge's bundler accepts that was not checked.
-5. **No real services yet.** There has been no `forge lint`, no real Jira site, no real KVS and no real target site.
+3. **Entry points not covered by unit tests.** The unit tests check the panel, the Rovo action and the trigger by reading `src/index.ts` and tracing calls, not by running them. `src/index.ts` imports Forge packages without file extensions, which Node's test runner can't load, and `@forge/resolver` does not construct outside Forge.
+4. **Forge bundler.** The `.ts` import suffixes under `src/engine` were removed so the Forge bundler could resolve them, and the app has since been deployed to production.
+5. **Unit tests use fakes.** The unit tests use mocked storage and a fake fetch, so real KVS behavior and real target responses are checked only by running the deployed app.
 6. **Alternate host check.** The scope doc lists "alternate host not serving" under the deploy check. It is not built.
 7. **Rollback hook.** The rollback request and its hook are not built.
 8. **Cache header rule.** No cache header check was built, because the spec names none.
 9. **Old hourly counters.** Counters from past hours stay in KVS. Nothing deletes them.
-10. **Settings page and new action not run.** The project settings page, its resolver functions and the record-rollback-target action were tested through the pure logic in `src/engine/settings.ts` and by reading `src/index.ts`. They have not run in Forge, and the Forge context fields that carry the project key were not checked against a real site.
+10. **Settings page and new action not covered by unit tests.** The unit tests check the project settings page, its resolver functions and the record-rollback-target action through the pure logic in `src/engine/settings.ts` and by reading `src/index.ts`. The settings page has been used on shipgate-isu.atlassian.net.
 11. **Freshness hours stored only.** The settings page saves freshness hours, but no gate uses them yet.
 
 ## Contact
