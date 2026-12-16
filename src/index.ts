@@ -1,6 +1,8 @@
 import Resolver from "@forge/resolver";
 import api, { route } from "@forge/api";
+import { kvs } from "@forge/kvs";
 import { runGate, reportToAdf, summarize, ALLOWED_HOSTS, type FetchFn, type GateReport } from "./engine/gate";
+import { takeRunSlot, projectOf, type KvsLike, type CapError } from "./engine/cap";
 
 const ISSUE_KEY_RE = /^[A-Z][A-Z0-9_]{0,9}-\d{1,9}$/;
 const PROP = "ship-gate-last-run";
@@ -11,8 +13,11 @@ function stored(r: GateReport) {
   return { verdict: r.verdict, target: r.target, startedAt: r.startedAt, proofHash: r.proofHash, checks: r.checks, paletteFindings: r.paletteFindings.slice(0, 10) };
 }
 
-async function gateAndLog(issueKey: string, url: unknown, source: string) {
-  const report = await runGate(forgeFetch, url);
+// Hourly cap per project. Checked before any outbound probe; a blocked run returns the error shape and no report.
+export async function gateAndLog(issueKey: string, url: unknown, source: string, store: KvsLike = kvs as unknown as KvsLike, fetchFn: FetchFn = forgeFetch, now: Date = new Date()): Promise<{ report: GateReport; logged: boolean } | CapError> {
+  const slot = await takeRunSlot(store, projectOf(issueKey), now);
+  if (!slot.ok) return slot;
+  const report = await runGate(fetchFn, url);
   const c = await api.asApp().requestJira(route`/rest/api/3/issue/${issueKey}/comment`, { method: "POST", headers: JSON_HEADERS, body: JSON.stringify({ body: reportToAdf(report, source) }) });
   const p = await api.asApp().requestJira(route`/rest/api/3/issue/${issueKey}/properties/${PROP}`, { method: "PUT", headers: JSON_HEADERS, body: JSON.stringify(stored(report)) });
   if (!c.ok || !p.ok) console.warn("ship-gate log status", c.status, p.status);
@@ -23,8 +28,9 @@ const resolver = new Resolver();
 resolver.define("runGate", async (req: any) => {
   const key = req?.context?.extension?.issue?.key;
   if (typeof key !== "string" || !ISSUE_KEY_RE.test(key)) return { error: "No issue in context." };
-  const { report, logged } = await gateAndLog(key, req?.payload?.url, "panel");
-  return { report: stored(report), logged };
+  const g = await gateAndLog(key, req?.payload?.url, "panel");
+  if ("ok" in g) return { error: g.error.message, capError: g.error };
+  return { report: stored(g.report), logged: g.logged };
 });
 resolver.define("lastRun", async (req: any) => {
   const key = req?.context?.extension?.issue?.key;
@@ -41,7 +47,9 @@ export async function runGateAction(payload: any) {
   if (!ISSUE_KEY_RE.test(key)) return "Give me a Jira issue key like SG-1.";
   const seen = await api.asUser().requestJira(route`/rest/api/3/issue/${key}?fields=summary`, { headers: { Accept: "application/json" } });
   if (!seen.ok) return "I cannot see issue " + key + " as you, so I will not gate it.";
-  const { report, logged } = await gateAndLog(key, payload?.targetUrl, "rovo");
+  const g = await gateAndLog(key, payload?.targetUrl, "rovo");
+  if ("ok" in g) return g;
+  const { report, logged } = g;
   return summarize(report) + (logged ? " Logged on " + key + "." : " Logging to " + key + " failed.");
 }
 
@@ -51,5 +59,6 @@ export async function onIssueCreated(event: any) {
   console.log("ship-gate trigger", typeof key === "string" ? key.slice(0, 20) : "no-key");
   const m = /^\s*gate:\s*(https:\/\/\S+)/i.exec(String(event?.issue?.fields?.summary ?? ""));
   if (!m || typeof key !== "string" || !ISSUE_KEY_RE.test(key)) return;
-  await gateAndLog(key, m[1], "trigger");
+  const g = await gateAndLog(key, m[1], "trigger");
+  if ("ok" in g) console.warn("ship-gate trigger blocked", g.error.code);
 }
