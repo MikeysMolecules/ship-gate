@@ -66,7 +66,7 @@ const App = () => {
       <TextArea id="sg-private" name="privatePaths" value={form.privatePaths} onChange={(e: any) => set("privatePaths", e.target.value)} />
       <Label labelFor="sg-cap">Hourly run cap</Label>
       <Textfield id="sg-cap" name="hourlyRunCap" value={form.hourlyRunCap} onChange={(e: any) => set("hourlyRunCap", e.target.value)} />
-      <Checkbox label="Run the existing gates (HTTP, HTML, security headers, palette)" isChecked={form.existing} onChange={(e: any) => set("existing", e.target.checked)} />
+      <Checkbox label="Run the existing gates (HTTP, HTML, security headers, palette, legal compliance)" isChecked={form.existing} onChange={(e: any) => set("existing", e.target.checked)} />
       <Checkbox label="Run Gate 3, the deploy and rollback check" isChecked={form.deploy} onChange={(e: any) => set("deploy", e.target.checked)} />
       <Checkbox label="Use custom design tokens instead of the demo preset" isChecked={form.tokenPreset === "custom"} onChange={(e: any) => set("tokenPreset", e.target.checked ? "custom" : "demo")} />
       {form.tokenPreset === "custom" ? (<>

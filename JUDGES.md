@@ -46,6 +46,7 @@ You can also create an issue whose summary starts with `gate: https://`. The cre
 | `bad-private-open/` | HOLD | /admin returns 200 to anonymous visitors |
 | `bad-no-rollback/` | HOLD | No rollback target recorded for the project |
 | `warn-referrer/` | SHIP, with a warning | Only Referrer Policy is missing, which is low severity |
+| `bad-legal/` | HOLD | Signup, fonts, session replay, launch email, subscription checkout, and a public upload each miss a legal control |
 
 To see these results locally:
 

@@ -105,7 +105,17 @@ test("recordRollbackTarget before the run lets the good fixture ship", async () 
   assert.equal(r.verdict, "SHIP", JSON.stringify(r.reasons));
 });
 
+test("fixture bad-legal: each legal compliance check holds", async () => {
+  const { r } = await runFixture("bad-legal");
+  assert.equal(r.verdict, "HOLD");
+  assert.equal(r.gates.existing?.verdict, "HOLD");
+  assert.equal(r.gates.deploy?.verdict, "SHIP");
+  for (const id of ["SG-LEG-001", "SG-LEG-002", "SG-LEG-003", "SG-LEG-004", "SG-LEG-005", "SG-LEG-006"]) {
+    assert.ok(r.reasons.some((x) => x.includes(id)), id + " " + JSON.stringify(r.reasons));
+  }
+});
+
 test("fixture README names every fixture folder", () => {
   const readme = readFileSync(new URL("./fixtures/README.md", import.meta.url), "utf8");
-  for (const n of ["good", "bad-color", "bad-soft-404", "bad-private-open", "bad-no-rollback", "warn-referrer"]) assert.ok(readme.includes(n + "/"), n);
+  for (const n of ["good", "bad-color", "bad-soft-404", "bad-private-open", "bad-no-rollback", "warn-referrer", "bad-legal"]) assert.ok(readme.includes(n + "/"), n);
 });
