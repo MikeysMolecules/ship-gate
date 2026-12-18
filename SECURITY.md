@@ -4,7 +4,7 @@ This file describes how Ship Gate handles data, where it fails closed, and what 
 
 ## Data handling
 
-**Outbound requests.** Every probe is a read only GET sent through `safeGet` in `src/engine/ssrf.ts`. The guard allows https only, and only hosts on the allowlist. It refuses IP address targets, localhost, `.local`, `.internal` and `.localhost` names, ports other than 443, and URLs with credentials. Redirects are followed manually, and each hop is checked again. After 3 hops the request fails. Each request times out after 8 seconds, and bodies are read up to 1,000,000 bytes. The existing gates share a budget of 12 requests per run, and Gate 3 has its own budget of 12.
+**Outbound requests.** Every probe is a read only GET sent through `safeGet` in `src/engine/ssrf.ts`. The guard allows https only, and only hosts on the allowlist. It refuses IP address targets, localhost, `.local`, `.internal` and `.localhost` names, ports other than 443, and URLs with credentials. Redirects are followed manually, and each hop is checked again. After 3 hops the request fails. Each request times out after 8 seconds, and bodies are read up to 1,000,000 bytes. The existing gates share a budget of 12 requests per run, and Gate 3 has its own budget of 12. The legal compliance checks read that same HTML and same-origin CSS. They do not add a request or a host, and they do not run third-party scripts.
 
 **Egress.** manifest.yml declares these backend hosts: https://example.com, https://www.example.com, https://www.atlassian.com, https://github.com, https://intergalacticunlimited.com and https://www.intergalacticunlimited.com. The scopes are read:jira-work, write:jira-work and storage:app.
 

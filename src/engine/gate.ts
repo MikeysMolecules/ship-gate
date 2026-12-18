@@ -1,15 +1,19 @@
 // Ship Gate engine: pure logic, no Forge imports. Fetch is injected so tests can fake it.
-// Step 3 split: guards live in ssrf.ts, headers in gates/probes.ts, palette in gates/tokens.ts. This file keeps runGate and the Jira output, and re-exports the moved names.
+// Step 3 split: guards live in ssrf.ts, headers in gates/probes.ts, palette in gates/tokens.ts.
+// Legal compliance checks live in gates/legal.ts and run on the page this function already fetched.
+// This file keeps runGate and the Jira output, and re-exports the moved names.
 import { createHash } from "node:crypto";
 import type { CheckResult, Finding, GateReport, FetchFn, PaletteConfig } from "./types";
 import { ALLOWED_HOSTS, validateTarget, safeGet, clip, GateError } from "./ssrf";
 import { headerChecks } from "./gates/probes";
 import { DEMO_PALETTE, scanCss, cssFromHtml, stylesheetLinks } from "./gates/tokens";
+import { legalChecks } from "./gates/legal";
 
 export type { Severity, CheckResult, Finding, GateReport, MiniResponse, FetchFn, PaletteConfig } from "./types";
 export { ALLOWED_HOSTS, validateTarget, safeGet, GateError } from "./ssrf";
 export { headerChecks } from "./gates/probes";
 export { DEMO_PALETTE, parseHex, parseFunc, parseColor, stripComments, scanCss, cssFromHtml, stylesheetLinks } from "./gates/tokens";
+export { legalChecks, LEGAL_RULES } from "./gates/legal";
 
 // ---------- the gate ----------
 export function canonicalJson(v: unknown): string {
@@ -40,18 +44,20 @@ export async function runGate(fetchFn: FetchFn, rawUrl: unknown, opts: { allowed
   checks.push({ id: "SG-HTTP-002", name: "Renders as HTML", pass: isHtml && /<(body|title)\b/i.test(page.body), severity: "high", evidence: "content-type " + clip(ct || "missing", 60) + ", " + page.body.length + " bytes" });
   checks.push(...headerChecks(page.res.headers));
   let sources = 0;
+  const cssBodies: string[] = [];
   if (isHtml) {
-    for (const piece of cssFromHtml(page.body)) { sources++; findings.push(...scanCss(piece.css, "page", piece.line, palette)); }
+    for (const piece of cssFromHtml(page.body)) { sources++; cssBodies.push(piece.css); findings.push(...scanCss(piece.css, "page", piece.line, palette)); }
     const host = new URL(page.finalUrl).hostname;
     for (const sheet of stylesheetLinks(page.body, page.finalUrl)) {
       try {
         const r = await safeGet(fetchFn, sheet, budget, [host]);
-        if (r.res.status === 200) { sources++; findings.push(...scanCss(r.body, new URL(sheet).pathname.split("/").pop() || "sheet", 1, palette)); }
+        if (r.res.status === 200) { sources++; cssBodies.push(r.body); findings.push(...scanCss(r.body, new URL(sheet).pathname.split("/").pop() || "sheet", 1, palette)); }
       } catch { /* a sheet we cannot read is reported by count, not fatal */ }
     }
   }
   const bad = findings.filter((f) => !f.allowed);
   checks.push({ id: "SG-PAL-001", name: "Brand palette", pass: bad.length === 0, severity: "medium", evidence: bad.length + " off palette colors in " + sources + " CSS sources" + (bad[0] ? ", first " + clip(bad[0].value, 40) + " [" + bad[0].kind + "]" : "") });
+  if (isHtml) checks.push(...legalChecks(page.body, cssBodies));
   return finish();
 }
 

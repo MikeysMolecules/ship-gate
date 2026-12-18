@@ -1,5 +1,5 @@
 // Engine entry: runs the enabled gates and combines their verdicts. Pure logic, no Forge imports.
-// Order: the existing gates (HTTP, HTML, security headers, palette) via runGate, then Gate 3 deploy check.
+// Order: the existing gates (HTTP, HTML, security headers, palette, legal compliance) via runGate, then Gate 3 deploy check.
 import { createHash } from "node:crypto";
 import { runGate, canonicalJson } from "./gate";
 import { runDeployCheck, type DeployReport } from "./gates/deploy";
