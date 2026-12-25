@@ -5,7 +5,7 @@ import { reportToAdf, summarize, ALLOWED_HOSTS, type FetchFn, type GateReport } 
 import { takeRunSlot, projectOf, type KvsLike, type CapError } from "./engine/gates/cap";
 import { runEngine, type EngineReport } from "./engine/index";
 import { commentChecks } from "./engine/report";
-import { projectFromContext, readConfig, readRollback, isAttested, paletteOf, enabledGates, saveSettings, recordRollbackForProject, DEMO_CONFIG, DEMO_ROLLBACK_TARGET } from "./engine/settings";
+import { projectFromContext, checkProjectAdmin, readConfig, readRollback, isAttested, paletteOf, enabledGates, saveSettings, recordRollbackForProject, DEMO_CONFIG, DEMO_ROLLBACK_TARGET } from "./engine/settings";
 
 const ISSUE_KEY_RE = /^[A-Z][A-Z0-9_]{0,9}-\d{1,9}$/;
 const PROP = "ship-gate-last-run";
@@ -60,17 +60,23 @@ resolver.define("lastRun", async (req: any) => {
   return r.ok ? ((await r.json()) as any).value : null;
 });
 resolver.define("allowedHosts", async () => ALLOWED_HOSTS);
-// Project settings page. The project comes from the Forge context only.
+const fetchProjectAdminPermissions = (projectKey: string) =>
+  api.asUser().requestJira(route`/rest/api/3/mypermissions?projectKey=${projectKey}&permissions=ADMINISTER_PROJECTS`, { headers: { Accept: "application/json" } });
+
+// Project settings page. The project comes from the Forge context only, and caller must hold ADMINISTER_PROJECTS.
 resolver.define("getSettings", async (req: any) => {
   const project = projectFromContext(req?.context);
-  if (!project) return { error: "No project in context." };
+  const authz = await checkProjectAdmin(project, fetchProjectAdminPermissions);
+  if (!authz.ok) return { error: authz.error.message, authError: authz.error };
   const store = kvs as unknown as KvsLike;
-  return { project, config: await readConfig(store, project), rollback: await readRollback(store, project), demo: { ...DEMO_CONFIG, rollbackTarget: DEMO_ROLLBACK_TARGET } };
+  return { project: authz.project, config: await readConfig(store, authz.project), rollback: await readRollback(store, authz.project), demo: { ...DEMO_CONFIG, rollbackTarget: DEMO_ROLLBACK_TARGET } };
 });
 resolver.define("saveSettings", async (req: any) => {
   const project = projectFromContext(req?.context);
+  const authz = await checkProjectAdmin(project, fetchProjectAdminPermissions);
+  if (!authz.ok) return { ok: false, errors: [authz.error.message], error: authz.error };
   const userId = typeof req?.context?.accountId === "string" ? req.context.accountId : null;
-  return saveSettings(kvs as unknown as KvsLike, project, req?.payload ?? {}, userId);
+  return saveSettings(kvs as unknown as KvsLike, authz.project, req?.payload ?? {}, userId);
 });
 export const handler = resolver.getDefinitions();
 

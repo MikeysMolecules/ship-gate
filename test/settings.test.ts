@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { projectFromContext, validateConfigInput, saveSettings, readConfig, recordRollbackForProject, isAttested, paletteOf, enabledGates, DEMO_CONFIG, DEMO_ROLLBACK_TARGET } from "../src/engine/settings.ts";
+import { projectFromContext, checkProjectAdmin, validateConfigInput, saveSettings, readConfig, recordRollbackForProject, isAttested, paletteOf, enabledGates, DEMO_CONFIG, DEMO_ROLLBACK_TARGET } from "../src/engine/settings.ts";
 import { configKey } from "../src/engine/gates/cap.ts";
 import { rollbackKey } from "../src/engine/gates/deploy.ts";
 import type { KvsLike } from "../src/engine/gates/cap.ts";
@@ -165,4 +165,42 @@ test("manifest adds only the settings page, the new action, its function and res
   const perms = m.slice(m.indexOf("permissions:"));
   assert.equal(perms, "permissions:\n  scopes:\n    - read:jira-work\n    - write:jira-work\n    - storage:app\n  external:\n    fetch:\n      backend:\n        - address: https://example.com\n        - address: https://www.example.com\n        - address: https://www.atlassian.com\n        - address: https://github.com\n        - address: https://intergalacticunlimited.com\n        - address: https://www.intergalacticunlimited.com\n");
   assert.doesNotMatch(m, /^license:/m);
+});
+
+test("SG-01: checkProjectAdmin allows ADMINISTER_PROJECTS=true and denies non-admins", async () => {
+  let seenProject = "";
+  const allow = await checkProjectAdmin("SG", async (p) => {
+    seenProject = p;
+    return { ok: true, status: 200, async json() { return { permissions: { ADMINISTER_PROJECTS: { havePermission: true } } }; } };
+  });
+  assert.deepEqual(allow, { ok: true, project: "SG" });
+  assert.equal(seenProject, "SG");
+
+  const deny = await checkProjectAdmin("SG", async () => ({
+    ok: true, status: 200, async json() { return { permissions: { ADMINISTER_PROJECTS: { havePermission: false } } }; },
+  }));
+  assert.equal(deny.ok, false);
+  assert.equal(!deny.ok && deny.error.code, "FORBIDDEN");
+});
+
+test("SG-01: checkProjectAdmin fails closed on missing project, non-2xx, network error, or malformed response", async () => {
+  const noProj = await checkProjectAdmin(null, async () => { throw new Error("should not call"); });
+  assert.equal(noProj.ok, false);
+  assert.equal(!noProj.ok && noProj.error.code, "NO_PROJECT_CONTEXT");
+
+  const non2xx = await checkProjectAdmin("SG", async () => ({ ok: false, status: 403, async json() { return {}; } }));
+  assert.equal(non2xx.ok, false);
+  assert.equal(!non2xx.ok && non2xx.error.code, "ADMIN_CHECK_FAILED");
+
+  const thrown = await checkProjectAdmin("SG", async () => { throw new Error("network down"); });
+  assert.equal(thrown.ok, false);
+  assert.equal(!thrown.ok && thrown.error.code, "ADMIN_CHECK_FAILED");
+
+  const badJson = await checkProjectAdmin("SG", async () => ({ ok: true, status: 200, async json() { throw new Error("bad json"); } }));
+  assert.equal(badJson.ok, false);
+  assert.equal(!badJson.ok && badJson.error.code, "ADMIN_CHECK_FAILED");
+
+  const missingField = await checkProjectAdmin("SG", async () => ({ ok: true, status: 200, async json() { return { permissions: {} }; } }));
+  assert.equal(missingField.ok, false);
+  assert.equal(!missingField.ok && missingField.error.code, "FORBIDDEN");
 });

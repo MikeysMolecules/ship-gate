@@ -50,3 +50,18 @@ test("manifest permissions and egress unchanged since step 2", async () => {
   const hosts = m.slice(m.indexOf("backend:")).match(/https:\/\/\S+/g);
   assert.deepEqual(hosts, ["https://example.com", "https://www.example.com", "https://www.atlassian.com", "https://github.com", "https://intergalacticunlimited.com", "https://www.intergalacticunlimited.com"]);
 });
+
+test("SG-01 trace: getSettings and saveSettings check ADMINISTER_PROJECTS via api.asUser() mypermissions before KVS access", () => {
+  assert.match(src, /api\.asUser\(\)\.requestJira\(route`\/rest\/api\/3\/mypermissions\?projectKey=\$\{projectKey\}&permissions=ADMINISTER_PROJECTS`/);
+  const getB = body('resolver.define("getSettings", async (req: any) => {');
+  const getAuth = getB.indexOf("await checkProjectAdmin(project, fetchProjectAdminPermissions)");
+  const getRead = getB.indexOf("await readConfig(");
+  assert.ok(getAuth >= 0 && getRead > getAuth, "getSettings must checkProjectAdmin before reading config");
+  assert.ok(getB.includes("if (!authz.ok) return"), "getSettings must fail closed on !authz.ok");
+
+  const saveB = body('resolver.define("saveSettings", async (req: any) => {');
+  const saveAuth = saveB.indexOf("await checkProjectAdmin(project, fetchProjectAdminPermissions)");
+  const saveCall = saveB.indexOf("return saveSettings(");
+  assert.ok(saveAuth >= 0 && saveCall > saveAuth, "saveSettings must checkProjectAdmin before saving settings");
+  assert.ok(saveB.includes("if (!authz.ok) return"), "saveSettings must fail closed on !authz.ok");
+});

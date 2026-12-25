@@ -156,3 +156,35 @@ export async function recordRollbackForProject(store: KvsLike, project: string |
   if (!w.ok) return { ok: false, error: { code: "BAD_ROLLBACK_TARGET", message: w.error, project: slot.project } };
   return { ok: true, project: slot.project, key: w.key, record: w.record };
 }
+
+export type PermissionResponse = { ok: boolean; status?: number; json(): Promise<any> };
+export type PermissionCheckResult =
+  | { ok: true; project: string }
+  | { ok: false; error: { code: "NO_PROJECT_CONTEXT" | "FORBIDDEN" | "ADMIN_CHECK_FAILED"; message: string; project: string | null } };
+
+// SG-01: Verify caller has ADMINISTER_PROJECTS via Jira mypermissions (asUser) and fail closed on any error or non-admin.
+export async function checkProjectAdmin(
+  project: string | null,
+  fetchPermissions: (projectKey: string) => Promise<PermissionResponse>,
+): Promise<PermissionCheckResult> {
+  if (!project) return { ok: false, error: { code: "NO_PROJECT_CONTEXT", message: "No project in context.", project: null } };
+  let res: PermissionResponse;
+  try {
+    res = await fetchPermissions(project);
+  } catch {
+    return { ok: false, error: { code: "ADMIN_CHECK_FAILED", message: "Ship Gate could not verify project administrator permissions.", project } };
+  }
+  if (!res || !res.ok) {
+    return { ok: false, error: { code: "ADMIN_CHECK_FAILED", message: "Ship Gate could not verify project administrator permissions.", project } };
+  }
+  let data: any;
+  try {
+    data = await res.json();
+  } catch {
+    return { ok: false, error: { code: "ADMIN_CHECK_FAILED", message: "Ship Gate could not verify project administrator permissions.", project } };
+  }
+  if (data?.permissions?.ADMINISTER_PROJECTS?.havePermission !== true) {
+    return { ok: false, error: { code: "FORBIDDEN", message: "Only a project administrator can view or change Ship Gate project settings.", project } };
+  }
+  return { ok: true, project };
+}
