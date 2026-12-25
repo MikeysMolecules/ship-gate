@@ -71,7 +71,7 @@ test("stale: github with custom token #000000 and no private paths still SHIPs a
 });
 
 test("stale: engine and report modules hold no mutable state between runs", () => {
-  for (const file of ["../src/engine/index.ts", "../src/engine/report.ts", "../src/engine/gate.ts", "../src/engine/gates/deploy.ts", "../src/index.ts"]) {
+  for (const file of ["../src/engine/index.ts", "../src/engine/report.ts", "../src/engine/gate.ts", "../src/engine/gates/deploy.ts", "../src/engine/gates/legal.ts", "../src/index.ts"]) {
     const src = readFileSync(new URL(file, import.meta.url), "utf8");
     assert.doesNotMatch(src, /^(export )?(let|var) /m, file + " has module level mutable state");
   }

@@ -1,0 +1,24 @@
+<!doctype html>
+<html><head><title>Demo</title>
+<link rel="stylesheet" href="/a.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter">
+<script src="https://static.hotjar.com/c/hotjar-1.js"></script>
+</head>
+<body style="background:#0b1630;color:#f5f7fb">
+<h1 style="color:#f08c2e">Demo site</h1>
+<form action="/register">
+  <label>Email <input type="email" name="email"></label>
+  <label>Password <input type="password" name="password"></label>
+  <button>Create account</button>
+</form>
+<form id="checkout">
+  <script src="https://js.stripe.com/v3/"></script>
+  <p>Pro subscription</p>
+  <button>Subscribe</button>
+</form>
+<form action="/upload" enctype="multipart/form-data">
+  <input type="file" name="clip">
+  <button>Upload</button>
+</form>
+<p>You're receiving this email because you joined the launch list. The product launches today.</p>
+</body></html>

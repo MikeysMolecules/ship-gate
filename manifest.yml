@@ -18,7 +18,8 @@ modules:
     - key: ship-gate-agent
       name: Ship Gate
       description: Runs release gate checks on a URL (HTTP 200, HTML render, security
-        headers, brand palette) and logs a SHIP or HOLD verdict on a Jira issue.
+        headers, brand palette, legal compliance) and logs a SHIP or HOLD verdict
+        on a Jira issue.
       prompt: >
         You are Ship Gate, a release gate for Jira. When the user asks to gate,
         check or ship a URL, ask for the Jira issue key and the https target URL
